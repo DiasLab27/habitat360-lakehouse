@@ -1,0 +1,42 @@
+name: deploy
+on:
+  workflow_call:
+    inputs:
+      target: {type: string, required: true}
+permissions: {contents: read, id-token: write}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    environment: ${{ inputs.target }}      # variables, et approbation manuelle pour prod
+    env:
+      DATABRICKS_AUTH_TYPE: github-oidc
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      BUNDLE_VAR_notify: ${{ vars.NOTIFY_EMAIL }}
+      BUNDLE_VAR_ingestion_job_id: ${{ vars.INGESTION_JOB_ID }}
+      BUNDLE_VAR_departements: ${{ vars.DEPARTEMENTS || '94' }}
+      BUNDLE_VAR_schedule: ${{ vars.SCHEDULE || 'PAUSED' }}
+      T: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: databricks/setup-cli@v1.27.0
+      - run: uv sync --all-groups --locked
+      - name: Données
+        run: |
+          databricks bundle validate --strict -t "$T"
+          databricks bundle plan -t "$T"
+          databricks bundle deploy -t "$T"
+          databricks bundle run documents -t "$T"
+          databricks bundle run habitat360 -t "$T"
+      - name: Restitution
+        working-directory: consumption
+        run: |
+          databricks bundle validate --strict -t "$T"
+          databricks bundle deploy -t "$T"
+          databricks bundle summary -t "$T" -o json > /tmp/summary.json
+      - name: Recette Genie
+        run: |
+          id() { jq -er ".resources.$1.habitat360.id" /tmp/summary.json; }
+          uv run h360 genie-eval --catalog "habitat_$T" --space-id "$(id genie_spaces)" --warehouse-id "$(id sql_warehouses)"

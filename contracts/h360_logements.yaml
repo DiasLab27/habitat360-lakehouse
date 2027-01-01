@@ -1,0 +1,18 @@
+kind: batch_files
+name: h360_logements
+description: Logements par commune, recensement INSEE
+domain: habitat360
+classification: public
+fetch:
+  type: folder
+  path: /Volumes/main_dev/landing/input/_source/habitat360/logements
+read:
+  format: csv
+  separator: ","
+quality:
+  required_columns: [millesime, code_commune, logements]
+  not_null: [millesime, code_commune]
+job: habitat360
+schedule:
+  cron: "0 0 7 5 * ?"            # reste en pause : lance par le job habitat360
+  timezone: Europe/Paris

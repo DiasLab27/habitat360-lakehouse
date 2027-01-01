@@ -1,0 +1,63 @@
+# Agent Genie décrit en code. Identifiants : 32 caractères hexadécimaux, triés, à ne jamais réutiliser.
+resources:
+  genie_spaces:
+    habitat360:
+      title: Habitat360 - ${bundle.target}
+      description: Marché immobilier et diagnostics énergétiques en Île-de-France, par commune.
+      warehouse_id: ${resources.sql_warehouses.habitat360.id}
+      permissions: [{group_name: "${var.readers}", level: CAN_RUN}]
+      serialized_space:
+        version: 2
+        config:
+          sample_questions:
+            - {id: "10000000000000000000000000000001", question: ["Quel est le prix médian au m2 par commune du Val-de-Marne en 2025 ?"]}
+            - {id: "10000000000000000000000000000002", question: ["Dans quelles communes la part de diagnostics F ou G est-elle la plus élevée en 2025 ?"]}
+            - {id: "10000000000000000000000000000003", question: ["Quels chiffres ont changé depuis la dernière publication, et pourquoi ?"]}
+            - {id: "10000000000000000000000000000004", question: ["What was the median price per square metre in Créteil in 2025?"]}
+            - {id: "10000000000000000000000000000005", question: ["Which towns have the highest share of homes rated F or G in 2025?"]}
+        data_sources:
+          metric_views:
+            - identifier: ${var.catalog}.gold.mv_energy_performance
+              column_configs:
+                - {column_name: commune, enable_format_assistance: true, enable_entity_matching: true}
+                - {column_name: departement, enable_format_assistance: true, enable_entity_matching: true}
+            - identifier: ${var.catalog}.gold.mv_real_estate
+              column_configs:
+                - {column_name: commune, enable_format_assistance: true, enable_entity_matching: true}
+                - {column_name: departement, enable_format_assistance: true, enable_entity_matching: true}
+            - identifier: ${var.catalog}.gold.mv_territory_intelligence
+              column_configs:
+                - {column_name: commune, enable_format_assistance: true, enable_entity_matching: true}
+                - {column_name: departement, enable_format_assistance: true, enable_entity_matching: true}
+          tables:
+            - identifier: ${var.catalog}.gold.mart_revision
+              description: ["Chiffres modifiés depuis la publication précédente, avec l'ancienne valeur, la nouvelle et la cause."]
+        instructions:
+          text_instructions:
+            - id: "20000000000000000000000000000001"
+              content:
+                - "Réponds dans la langue de la question, français ou anglais, avec les mêmes chiffres et les mêmes limites. Les noms de communes restent en français.\n"
+                - "Valeurs à utiliser dans les filtres, même si la question est en anglais : apartment ou flat = 'Appartement', house = 'Maison'. EPC ou energy certificate = DPE.\n"
+                - "Les documents sont en français : pour une question en anglais, traduis le passage utile et cite le document et la page d'origine.\n"
+                - "Prix et ventes : mv_real_estate. Diagnostics : mv_energy_performance. Parc INSEE et comparaisons : mv_territory_intelligence. Écarts entre publications : mart_revision.\n"
+                - "Le prix au m2 concerne les ventes résidentielles simples (un seul logement), annexes incluses. Par défaut, donne le prix médian, l'année et le nombre de ventes.\n"
+                - "« Passoire thermique » = classe F ou G. La part porte sur les diagnostics valides, jamais sur le parc total.\n"
+                - "Une part F/G faible peut venir des DPE déduits d'un DPE d'immeuble : vérifie la dimension origine avant d'interpréter.\n"
+                - "Une variation entre deux années ne prouve rien sur les rénovations : précise toujours cette limite.\n"
+                - "NULL signifie moins de 10 observations : réponds « effectif insuffisant » (« not enough data » en anglais), n'estime pas et ne déduis pas la valeur par soustraction.\n"
+                - "Les ventes de la dernière année peuvent ne couvrir qu'un semestre : compare semestre à semestre.\n"
+                - "Paris est suivi par arrondissement ; pour Paris entier, filtre code_departement = '75'.\n"
+                - "N'exécute aucune requête et explique pourquoi si on te demande une adresse, un bien précis, une personne, une prévision ou un avis juridique.\n"
+          example_question_sqls:
+            - id: "30000000000000000000000000000001"
+              question: ["Quel est le prix médian au m2 par commune du Val-de-Marne en 2025 ?"]
+              sql: ["SELECT commune, MEASURE(prix_m2_median) AS prix_m2_median, MEASURE(nb_ventes_eligibles) AS ventes FROM ${var.catalog}.gold.mv_real_estate WHERE code_departement = '94' AND annee = 2025 GROUP BY commune ORDER BY prix_m2_median DESC"]
+            - id: "30000000000000000000000000000002"
+              question: ["Pourquoi la part F ou G de Créteil est-elle faible ?"]
+              sql: ["SELECT origine, MEASURE(nb_dpe_valides) AS diagnostics, MEASURE(part_fg_observee) AS part_fg FROM ${var.catalog}.gold.mv_energy_performance WHERE commune = 'Créteil' GROUP BY origine"]
+            - id: "30000000000000000000000000000003"
+              question: ["Quels chiffres ont changé depuis la dernière publication ?"]
+              sql: ["SELECT nom_commune, annee, indicateur, valeur_avant, valeur_apres, cause FROM ${var.catalog}.gold.mart_revision ORDER BY abs(valeur_apres - valeur_avant) DESC LIMIT 50"]
+            - id: "30000000000000000000000000000004"
+              question: ["What was the median price per square metre of apartments in Val-de-Marne in 2025?"]
+              sql: ["SELECT MEASURE(prix_m2_median) AS median_price_per_sqm, MEASURE(nb_ventes_eligibles) AS sales FROM ${var.catalog}.gold.mv_real_estate WHERE code_departement = '94' AND type_logement = 'Appartement' AND annee = 2025"]

@@ -1,0 +1,18 @@
+kind: batch_files
+name: h360_territoires
+description: Communes et arrondissements, EPCI et EPT, INSEE
+domain: habitat360
+classification: public
+fetch:
+  type: folder
+  path: /Volumes/main_dev/landing/input/_source/habitat360/territoires
+read:
+  format: csv
+  separator: ","
+quality:
+  required_columns: [millesime, code_commune, code_actuel, code_departement]
+  not_null: [millesime, code_commune, code_actuel, code_departement]
+job: habitat360
+schedule:
+  cron: "0 0 7 5 * ?"            # reste en pause : lance par le job habitat360
+  timezone: Europe/Paris

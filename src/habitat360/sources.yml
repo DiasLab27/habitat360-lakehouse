@@ -1,0 +1,27 @@
+# Sources de référence et documents. Changer de millésime = une PR ici.
+territoires:
+  millesime: "2026"
+  cog: https://www.insee.fr/fr/statistiques/fichier/8740222/v_commune_2026.csv
+  epci: https://www.insee.fr/fr/statistiques/fichier/2510634/epci_au_01-01-2026.zip
+  ept: https://www.insee.fr/fr/statistiques/fichier/2510634/ept_au_01-01-2026.zip
+logements:
+  millesime: "2023"
+  url: https://www.insee.fr/fr/statistiques/fichier/8998387/TD_LOGEMENT_CARACT_PRINC_2023_xlsx.zip
+  fichier: TD_LOG1_2023.xlsx
+sdes:
+  millesime: "2026"
+  url: https://www.statistiques.developpement-durable.gouv.fr/media/9933/download?inline=
+# sha256 : la version relue. Si l'éditeur remplace le fichier, la collecte échoue et demande une relecture.
+documents:
+  DVF_notice_descriptive_2022-10.pdf:
+    url: https://static.data.gouv.fr/resources/demandes-de-valeurs-foncieres/20221017-153319/notice-descriptive-du-fichier-dvf-20221017.pdf
+    sha256: c5ea59dbc0bfb61faaa2710eefafbb83a4966bf9aff6980418f5438c67032e6d
+  DVF_questions_frequentes_2022-10.pdf:
+    url: https://static.data.gouv.fr/resources/demandes-de-valeurs-foncieres/20221017-153257/faq-20221017.pdf
+    sha256: 56e72520e66205b5dd42b5c0807a326c4c2ca204214b96f8cfbce51a701039ec
+  DVF_conditions_utilisation_2020-10.pdf:
+    url: https://static.data.gouv.fr/resources/demandes-de-valeurs-foncieres/20201026-172435/conditions-generales-dutilisation-20201016.pdf
+    sha256: 0d2d7b0bbcb21a2f2f89a48783b43a3fa4bcb3335ac5376f6d0c8013ecf95746
+  SDES_note_methodologique_parc_DPE_2026.pdf:
+    url: https://www.statistiques.developpement-durable.gouv.fr/media/9944/download?inline=
+    sha256: 543831e363a0c6ee8ab4360c401fe2c44eaa089010c9960fa13fced893305acf

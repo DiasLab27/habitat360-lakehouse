@@ -1,0 +1,16 @@
+name: cd
+on:
+  push: {tags: ["v*"]}
+permissions: {contents: read, id-token: write}
+concurrency: {group: cd, cancel-in-progress: false}
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+  uat:
+    needs: ci
+    uses: ./.github/workflows/deploy.yml
+    with: {target: uat}
+  prod:
+    needs: uat                             # UAT complet et recette Genie réussie, puis approbation manuelle
+    uses: ./.github/workflows/deploy.yml
+    with: {target: prod}

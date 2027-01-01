@@ -1,0 +1,42 @@
+# Restitution : SQL Warehouse et agent Genie. Bundle séparé, car Genie exige que les Metric Views existent déjà.
+bundle:
+  name: habitat360-consumption
+  databricks_cli_version: ">=1.27.0"
+
+include:
+  - genie.yml
+
+variables:
+  catalog: {description: Catalogue Habitat360}
+  readers: {description: Groupe des analystes, default: habitat360_analysts}
+
+resources:
+  sql_warehouses:
+    habitat360:
+      name: habitat360-${bundle.target}
+      cluster_size: 2X-Small
+      min_num_clusters: 1
+      max_num_clusters: 1
+      auto_stop_mins: 5
+      enable_serverless_compute: true
+      warehouse_type: PRO
+      permissions: [{group_name: "${var.readers}", level: CAN_USE}]
+
+targets:
+  dev:
+    default: true
+    mode: development
+    workspace: {host: "https://<workspace>.azuredatabricks.net"}
+    variables: {catalog: habitat_dev}
+  uat:
+    mode: production
+    workspace:
+      host: https://<workspace>.azuredatabricks.net
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables: {catalog: habitat_uat}
+  prod:
+    mode: production
+    workspace:
+      host: https://<workspace>.azuredatabricks.net
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables: {catalog: habitat_prod}

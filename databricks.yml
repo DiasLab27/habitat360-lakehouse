@@ -1,0 +1,43 @@
+bundle:
+  name: habitat360
+  databricks_cli_version: ">=1.27.0"
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog: {description: Catalogue Habitat360}
+  platform: {description: Catalogue de la plateforme d'ingestion (landing et bronze)}
+  departements: {description: "« 94 », « 75,92,93,94 » ou « idf »", default: "94"}
+  years: {description: Années collectées et publiées, default: "2024,2025,2026"}
+  schedule: {description: PAUSED ou UNPAUSED, default: PAUSED}
+  readers: {description: Groupe des analystes, default: habitat360_analysts}
+  ingestion_job_id: {description: Job de la plateforme d'ingestion pour les contrats h360_*}
+  notify: {description: E-mail d'alerte}
+
+artifacts:
+  wheel:
+    type: whl
+    build: uv build --wheel
+    path: .
+
+targets:
+  dev:
+    default: true
+    mode: development
+    workspace: {host: "https://<workspace>.azuredatabricks.net"}
+    variables: {catalog: habitat_dev, platform: main_dev}
+  uat:
+    mode: production
+    workspace:
+      host: https://<workspace>.azuredatabricks.net
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    run_as: {service_principal_name: "<application_id_uat>"}
+    variables: {catalog: habitat_uat, platform: main_uat}
+  prod:
+    mode: production
+    workspace:
+      host: https://<workspace>.azuredatabricks.net
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    run_as: {service_principal_name: "<application_id_prod>"}
+    variables: {catalog: habitat_prod, platform: main_prod}

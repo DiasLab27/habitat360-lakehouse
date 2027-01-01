@@ -1,0 +1,18 @@
+{
+  "run_name": "habitat360-rollback",
+  "tasks": [{
+    "task_key": "rollback",
+    "new_cluster": {
+      "spark_version": "18.x-scala2.13", "node_type_id": "Standard_D4s_v3", "num_workers": 0,
+      "data_security_mode": "SINGLE_USER",
+      "spark_conf": {"spark.databricks.cluster.profile": "singleNode", "spark.master": "local[*]"},
+      "custom_tags": {"ResourceClass": "SingleNode", "project": "habitat360"}
+    },
+    "libraries": [{"whl": "<chemin du wheel deploye, visible dans la tache silver du job>"}],
+    "python_wheel_task": {
+      "package_name": "habitat360", "entry_point": "h360",
+      "parameters": ["rollback", "--catalog", "habitat_prod", "--release-id", "<id>", "--reason", "<motif>"]
+    }
+  }],
+  "run_as": {"service_principal_name": "<application_id_prod>"}
+}

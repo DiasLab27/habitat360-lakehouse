@@ -1,0 +1,27 @@
+# Une ligne = une mutation. Une vente hors perimetre n'est pas une erreur : voir motif_ineligibilite.
+# error = ligne mise en quarantaine ; warn = ligne gardee et comptee.
+- name: id_mutation_absent
+  criticality: error
+  check: {function: is_not_null_and_not_empty, arguments: {column: id_mutation}}
+- name: date_absente
+  criticality: error
+  check: {function: is_not_null, arguments: {column: date_mutation}}
+- name: date_future
+  criticality: error
+  check: {function: is_not_in_future, arguments: {column: date_mutation}}
+- name: commune_absente
+  criticality: error
+  check: {function: is_not_null, arguments: {column: code_commune}}
+- name: commune_inconnue
+  criticality: error
+  check: {function: foreign_key, arguments: {columns: [code_commune], ref_columns: [code_commune], ref_df_name: communes}}
+- name: mutation_en_double
+  criticality: error
+  check: {function: is_unique, arguments: {columns: [snapshot_id, id_mutation]}}
+- name: eligible_sans_prix
+  criticality: error
+  check: {function: sql_expression, arguments: {expression: "NOT eligible OR (prix_m2 > 0 AND surface > 0)", msg: "vente eligible sans prix ou surface"}}
+- name: surface_inhabituelle
+  criticality: warn
+  filter: eligible
+  check: {function: is_in_range, arguments: {column: surface, min_limit: 9, max_limit: 400}}

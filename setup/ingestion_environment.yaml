@@ -1,0 +1,28 @@
+# A copier dans ingestion_platform/environments/{env}.yaml
+environment: {env}
+project: ingestion
+workspace_host: {host}
+run_as: {identity}
+notify:
+  - {notify}
+active_jobs: []                  # le job habitat360 lance l'ingestion lui-meme
+catalog: main_{env}
+schemas:
+  files: bronze
+  database: bronze_db
+landing_volume: /Volumes/main_{env}/landing/input
+arrival_roots:
+  - /Volumes/main_{env}/landing/arrivals
+source_folders:
+  - /Volumes/main_{env}/landing/input/_source
+ops_root: /Volumes/main_{env}/ops
+storage:
+  account_url: https://{account}.dfs.core.windows.net
+  container: landing
+compute:
+  spark_version: 18.x-scala2.13
+  node_type_id: Standard_D4s_v3
+  database:
+    serverless: false
+    node_type_id: Standard_D8s_v3
+    num_workers: 0

@@ -1,0 +1,18 @@
+kind: batch_files
+name: h360_dvf
+description: Mutations DVF geolocalisees filtrees, sans adresse
+domain: habitat360
+classification: restricted
+fetch:
+  type: folder
+  path: /Volumes/main_dev/landing/input/_source/habitat360/dvf
+read:
+  format: csv
+  separator: ","
+quality:
+  required_columns: [snapshot_id, id_mutation, date_mutation, code_departement]
+  not_null: [snapshot_id, id_mutation, date_mutation]
+job: habitat360
+schedule:
+  cron: "0 0 7 5 * ?"            # reste en pause : lance par le job habitat360
+  timezone: Europe/Paris

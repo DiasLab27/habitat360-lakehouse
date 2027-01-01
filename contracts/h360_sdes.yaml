@@ -1,0 +1,18 @@
+kind: batch_files
+name: h360_sdes
+description: Parc de logements par classe energetique, SDES
+domain: habitat360
+classification: public
+fetch:
+  type: folder
+  path: /Volumes/main_dev/landing/input/_source/habitat360/sdes
+read:
+  format: csv
+  separator: ","
+quality:
+  required_columns: [millesime, tableau, modalite, classe]
+  not_null: [millesime, tableau, modalite, classe]
+job: habitat360
+schedule:
+  cron: "0 0 7 5 * ?"            # reste en pause : lance par le job habitat360
+  timezone: Europe/Paris

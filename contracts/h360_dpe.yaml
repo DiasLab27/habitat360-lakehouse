@@ -1,0 +1,18 @@
+kind: batch_files
+name: h360_dpe
+description: Diagnostics DPE de l'ADEME filtres, sans adresse
+domain: habitat360
+classification: restricted
+fetch:
+  type: folder
+  path: /Volumes/main_dev/landing/input/_source/habitat360/dpe
+read:
+  format: csv
+  separator: ","
+quality:
+  required_columns: [snapshot_id, numero_dpe, code_departement_ban]
+  not_null: [snapshot_id, numero_dpe]
+job: habitat360
+schedule:
+  cron: "0 0 7 5 * ?"            # reste en pause : lance par le job habitat360
+  timezone: Europe/Paris

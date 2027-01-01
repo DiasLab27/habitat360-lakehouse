@@ -1,0 +1,29 @@
+# Une ligne = un DPE. Un DPE remplace ou d'immeuble n'est pas une erreur : voir motif_exclusion.
+# error = ligne mise en quarantaine ; warn = ligne gardee et comptee.
+- name: identifiant_absent
+  criticality: error
+  check: {function: is_not_null_and_not_empty, arguments: {column: diagnostic_id}}
+- name: diagnostic_en_double
+  criticality: error
+  check: {function: is_unique, arguments: {columns: [snapshot_id, diagnostic_id]}}
+- name: date_absente
+  criticality: error
+  check: {function: is_not_null, arguments: {column: date_dpe}}
+- name: date_future
+  criticality: error
+  check: {function: is_not_in_future, arguments: {column: date_dpe}}
+- name: commune_inconnue
+  criticality: error
+  filter: valide
+  check: {function: foreign_key, arguments: {columns: [code_commune], ref_columns: [code_commune], ref_df_name: communes}}
+- name: consommation_invraisemblable
+  criticality: warn
+  filter: valide
+  check: {function: is_in_range, arguments: {column: conso_ep_m2, min_limit: 1, max_limit: 1500}}
+- name: surface_inhabituelle
+  criticality: warn
+  filter: valide
+  check: {function: is_in_range, arguments: {column: surface, min_limit: 9, max_limit: 400}}
+- name: methode_inconnue
+  criticality: warn
+  check: {function: sql_expression, arguments: {expression: "methodology_id <> 'UNKNOWN'", msg: "date hors des periodes de methode connues"}}

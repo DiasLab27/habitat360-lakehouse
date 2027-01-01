@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "habitat360"
+version = "1.0.0"
+description = "Lakehouse Azure Databricks : marché immobilier et performance énergétique en Île-de-France"
+requires-python = ">=3.12,<3.13"
+dependencies = ["databricks-labs-dqx==0.17.2", "python-calamine>=0.3,<1", "pyyaml~=6.0"]
+
+[project.scripts]
+h360 = "habitat360.cli:main"
+
+[dependency-groups]
+# DQX importe pandas sans le déclarer.
+dev = ["pytest>=8,<9", "ruff>=0.8", "pyspark==4.1.0", "pandas>=2.2,<3", "check-jsonschema>=0.30"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/habitat360"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+extend-select = ["I", "B", "UP"]

@@ -1,0 +1,161 @@
+resources:
+  jobs:
+    habitat360:
+      name: habitat360-${bundle.target}
+      description: Collecte, qualité, publication atomique et Metric Views d'Habitat360
+      max_concurrent_runs: 1
+      timeout_seconds: 14400
+      email_notifications: {on_failure: ["${var.notify}"]}
+      tags: {project: habitat360, env: "${bundle.target}"}
+      parameters:                               # modifiables pour un run, sans redéploiement
+        - {name: departements, default: "${var.departements}"}
+        - {name: years, default: "${var.years}"}
+      schedule:
+        quartz_cron_expression: "0 0 5 5 * ?"   # le 5 de chaque mois à 5 h
+        timezone_id: Europe/Paris
+        pause_status: ${var.schedule}           # UNPAUSED après un premier run contrôlé
+      job_clusters:
+        - job_cluster_key: main
+          new_cluster:
+            spark_version: 18.x-scala2.13
+            node_type_id: Standard_D4s_v3
+            num_workers: 0
+            data_security_mode: SINGLE_USER
+            spark_conf: {spark.databricks.cluster.profile: singleNode, spark.master: "local[*]"}
+            custom_tags: {ResourceClass: SingleNode, project: habitat360}
+      tasks:
+        - task_key: preflight
+          job_cluster_key: main
+          libraries: &wheel [{whl: ../dist/*.whl}]
+          python_wheel_task:
+            package_name: habitat360
+            entry_point: h360
+            parameters:
+              [preflight, --out, "/Volumes/${var.platform}/landing/input/_source/habitat360",
+               --catalog, "${var.catalog}",
+               --bronze, "${var.platform}.bronze",
+               --run-id, "{{job.run_id}}", --git-commit, "${bundle.git.commit}"]
+        - task_key: collect_dvf
+          depends_on: [{task_key: preflight}]
+          job_cluster_key: main
+          max_retries: 2
+          min_retry_interval_millis: 300000
+          libraries: *wheel
+          python_wheel_task:
+            package_name: habitat360
+            entry_point: h360
+            parameters:
+              [collect-dvf, --out, "/Volumes/${var.platform}/landing/input/_source/habitat360",
+               --catalog, "${var.catalog}",
+               --departements, "{{job.parameters.departements}}", --years, "{{job.parameters.years}}"]
+        - task_key: collect_dpe
+          depends_on: [{task_key: preflight}]
+          job_cluster_key: main
+          max_retries: 2
+          min_retry_interval_millis: 300000
+          libraries: *wheel
+          python_wheel_task:
+            package_name: habitat360
+            entry_point: h360
+            parameters:
+              [collect-dpe, --out, "/Volumes/${var.platform}/landing/input/_source/habitat360",
+               --catalog, "${var.catalog}",
+               --departements, "{{job.parameters.departements}}", --years, "{{job.parameters.years}}",
+               --date, "{{job.start_time.iso_date}}"]
+        - task_key: collect_reference
+          depends_on: [{task_key: preflight}]
+          job_cluster_key: main
+          max_retries: 2
+          min_retry_interval_millis: 300000
+          libraries: *wheel
+          python_wheel_task:
+            package_name: habitat360
+            entry_point: h360
+            parameters:
+              [collect-reference, --out, "/Volumes/${var.platform}/landing/input/_source/habitat360",
+               --catalog, "${var.catalog}",
+               --departements, "{{job.parameters.departements}}", --years, "{{job.parameters.years}}"]
+        - task_key: manifest
+          depends_on: [{task_key: collect_dvf}, {task_key: collect_dpe}, {task_key: collect_reference}]
+          job_cluster_key: main
+          libraries: *wheel
+          python_wheel_task:
+            package_name: habitat360
+            entry_point: h360
+            parameters:
+              [manifest, --out, "/Volumes/${var.platform}/landing/input/_source/habitat360",
+               --catalog, "${var.catalog}",
+               --run-id, "{{job.run_id}}", --git-commit, "${bundle.git.commit}"]
+        - task_key: bronze
+          depends_on: [{task_key: manifest}]
+          run_job_task: {job_id: "${var.ingestion_job_id}"}
+        - task_key: silver
+          depends_on: [{task_key: bronze}]
+          job_cluster_key: main
+          libraries: *wheel
+          python_wheel_task:
+            package_name: habitat360
+            entry_point: h360
+            parameters:
+              [silver, --catalog, "${var.catalog}",
+               --bronze, "${var.platform}.bronze",
+               --departements, "{{job.parameters.departements}}", --years, "{{job.parameters.years}}",
+               --run-id, "{{job.run_id}}", --git-commit, "${bundle.git.commit}"]
+        - task_key: gold
+          depends_on: [{task_key: silver}]
+          job_cluster_key: main
+          libraries: *wheel
+          python_wheel_task:
+            package_name: habitat360
+            entry_point: h360
+            parameters:
+              [gold, --catalog, "${var.catalog}",
+               --bronze, "${var.platform}.bronze",
+               --departements, "{{job.parameters.departements}}", --years, "{{job.parameters.years}}",
+               --run-id, "{{job.run_id}}", --git-commit, "${bundle.git.commit}"]
+        - task_key: semantic
+          depends_on: [{task_key: gold}]
+          job_cluster_key: main
+          libraries: *wheel
+          python_wheel_task:
+            package_name: habitat360
+            entry_point: h360
+            parameters:
+              [semantic, --catalog, "${var.catalog}",
+               --run-id, "{{job.run_id}}", --git-commit, "${bundle.git.commit}",
+               --readers, "${var.readers}"]
+        - task_key: finalize
+          depends_on: [{task_key: preflight}, {task_key: collect_dvf}, {task_key: collect_dpe}, {task_key: collect_reference}, {task_key: manifest}, {task_key: bronze}, {task_key: silver}, {task_key: gold}, {task_key: semantic}]
+          run_if: ALL_DONE                      # trace aussi les échecs, puis échoue à son tour
+          job_cluster_key: main
+          libraries: *wheel
+          python_wheel_task:
+            package_name: habitat360
+            entry_point: h360
+            parameters:
+              [finalize, --catalog, "${var.catalog}",
+               --run-id, "{{job.run_id}}", --git-commit, "${bundle.git.commit}",
+               --states, "preflight={{tasks.preflight.result_state}},collect_dvf={{tasks.collect_dvf.result_state}},collect_dpe={{tasks.collect_dpe.result_state}},collect_reference={{tasks.collect_reference.result_state}},manifest={{tasks.manifest.result_state}},bronze={{tasks.bronze.result_state}},silver={{tasks.silver.result_state}},gold={{tasks.gold.result_state}},semantic={{tasks.semantic.result_state}}"]
+
+    # Documents de l'agent Genie : à relancer seulement quand sources.yml change.
+    documents:
+      name: habitat360-documents-${bundle.target}
+      max_concurrent_runs: 1
+      tags: {project: habitat360, env: "${bundle.target}"}
+      job_clusters:
+        - job_cluster_key: main
+          new_cluster:
+            spark_version: 18.x-scala2.13
+            node_type_id: Standard_D4s_v3
+            num_workers: 0
+            data_security_mode: SINGLE_USER
+            spark_conf: {spark.databricks.cluster.profile: singleNode, spark.master: "local[*]"}
+            custom_tags: {ResourceClass: SingleNode, project: habitat360}
+      tasks:
+        - task_key: collect
+          job_cluster_key: main
+          libraries: *wheel
+          python_wheel_task:
+            package_name: habitat360
+            entry_point: h360
+            parameters: [collect-documents, --catalog, "${var.catalog}"]

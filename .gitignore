@@ -1,0 +1,17 @@
+.venv/
+dist/
+.databricks/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.env
+*.tfstate*
+*.tfvars
+# Jamais de donnees dans Git
+data/
+build/
+*.csv.gz
+*.xlsx
+*.parquet
+.idea/
+.mypy_cache/
