@@ -25,7 +25,7 @@ targets:
   dev:
     default: true
     mode: development
-    workspace: {host: "https://<workspace>.azuredatabricks.net"}
+    # Adresse du workspace : donnée par --profile ou DATABRICKS_HOST
     variables: {catalog: habitat_dev, platform: main_dev}
   uat:
     mode: production

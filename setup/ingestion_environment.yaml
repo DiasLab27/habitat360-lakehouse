@@ -1,6 +1,6 @@
-# A copier dans ingestion_platform/environments/{env}.yaml
+# A copier dans ingestion_platform/environments/habitat360_{env}.yaml
 environment: {env}
-project: ingestion
+project: habitat360_ingestion     # bundle séparé : ne touche pas aux jobs d'ingestion existants
 workspace_host: {host}
 run_as: {identity}
 notify:

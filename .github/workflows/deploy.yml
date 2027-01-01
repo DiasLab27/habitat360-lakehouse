@@ -41,5 +41,5 @@ jobs:
           databricks bundle summary -t "$T" -o json > /tmp/summary.json
       - name: Recette Genie
         run: |
-          id() { jq -er ".resources.$1.habitat360.id" /tmp/summary.json; }
-          uv run h360 genie-eval --catalog "habitat_$T" --space-id "$(id genie_spaces)" --warehouse-id "$(id sql_warehouses)"
+          id() { jq -er ".resources.$1.$2.id" /tmp/summary.json; }
+          uv run h360 genie-eval --catalog "habitat_$T" --space-id "$(id genie_spaces habitat360)" --warehouse-id "$(id sql_warehouses habitat360_sql)"

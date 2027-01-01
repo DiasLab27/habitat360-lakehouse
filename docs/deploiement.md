@@ -40,17 +40,21 @@ fichiers sont écrits dans `build/<env>/`, rien n'est exécuté. Relisez-les, pu
 ## 3. Déployer l'ingestion
 
 ```bash
-cp build/<env>/ingestion_environment.yaml <ingestion_platform>/environments/<env>.yaml   # sauf en DEV : le fichier existe
+cp build/<env>/ingestion_environment.yaml <ingestion_platform>/environments/habitat360_<env>.yaml
 cd <ingestion_platform>
-uv run python generate.py --environment environments/<env>.yaml --sources <ce_depot>/build/<env>/contracts
-cd generated/<env> && databricks bundle plan -t <env> && databricks bundle deploy -t <env>
+uv run python generate.py --environment environments/habitat360_<env>.yaml \
+  --sources <ce_depot>/build/<env>/contracts --output generated/habitat360_<env>
+cd generated/habitat360_<env> && databricks bundle plan -t <env> && databricks bundle deploy -t <env>
 ```
 
-Notez l'identifiant du job `ingestion-habitat360` et donnez `CAN MANAGE RUN` dessus au service principal.
+Habitat360 a son propre bundle, `habitat360_ingestion`. Ne réutilisez ni le nom `ingestion` ni le dossier
+`generated/<env>` : Databricks supprimerait les autres jobs d'ingestion. Le plan doit afficher `0 to delete`.
+
+Notez l'identifiant du job `habitat360_ingestion-habitat360` et donnez `CAN MANAGE RUN` dessus au service principal.
 
 ## 4. Premier run en DEV
 
-Complétez l'adresse du workspace dans `databricks.yml` et `consumption/databricks.yml`.
+En DEV, l'adresse du workspace vient de votre profil : ajoutez `--profile <profil>` à chaque commande `databricks`.
 
 ```bash
 export BUNDLE_VAR_ingestion_job_id=<id> BUNDLE_VAR_notify=<email>
@@ -102,7 +106,7 @@ Dans les deux, sous **Deployment branches and tags**, n'autorisez que les étiqu
 |---|---|
 | `DATABRICKS_HOST` | Adresse du workspace |
 | `DATABRICKS_CLIENT_ID` | Identifiant d'application du service principal |
-| `INGESTION_JOB_ID` | Job `ingestion-habitat360` de cet environnement |
+| `INGESTION_JOB_ID` | Job `habitat360_ingestion-habitat360` de cet environnement |
 | `NOTIFY_EMAIL` | Adresse d'alerte |
 | `DEPARTEMENTS` | `94` au début, puis `75,92,93,94`, puis `idf` |
 | `SCHEDULE` | `PAUSED`, puis `UNPAUSED` en prod après un premier run contrôlé |

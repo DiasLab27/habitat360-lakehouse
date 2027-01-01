@@ -4,7 +4,7 @@ resources:
     habitat360:
       title: Habitat360 - ${bundle.target}
       description: Marché immobilier et diagnostics énergétiques en Île-de-France, par commune.
-      warehouse_id: ${resources.sql_warehouses.habitat360.id}
+      warehouse_id: ${resources.sql_warehouses.habitat360_sql.id}
       permissions: [{group_name: "${var.readers}", level: CAN_RUN}]
       serialized_space:
         version: 2
