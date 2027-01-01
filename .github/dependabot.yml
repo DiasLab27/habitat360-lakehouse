@@ -14,6 +14,8 @@ updates:
         exclude-patterns: ["databricks-labs-dqx"]   # règles de qualité : à relire à part
         update-types: [minor, patch]
     ignore:
-      # Spark suit le runtime Databricks (18.x = Spark 4.1) et le Delta de tests/conftest.py : à changer ensemble.
+      # Spark suit le runtime Databricks (18.x = Spark 4.1) et le Delta de tests/conftest.py : à changer ensemble,
+      # à la main. Même un correctif peut casser Delta (4.1.4 : NoSuchMethodError à la lecture d'un checkpoint).
       - dependency-name: pyspark
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: pandas
+        update-types: ["version-update:semver-major"]
