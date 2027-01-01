@@ -3,9 +3,10 @@ on:
   workflow_call:
     inputs:
       target: {type: string, required: true}
-permissions: {contents: read, id-token: write}
+permissions: {}
 jobs:
   deploy:
+    permissions: {contents: read, id-token: write}   # id-token : connexion à Databricks sans secret
     runs-on: ubuntu-latest
     timeout-minutes: 300
     environment: ${{ inputs.target }}      # variables, et approbation manuelle pour prod
@@ -19,9 +20,11 @@ jobs:
       BUNDLE_VAR_schedule: ${{ vars.SCHEDULE || 'PAUSED' }}
       T: ${{ inputs.target }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
-      - uses: databricks/setup-cli@v1.34.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78  # v7.6.0
+        with: {enable-cache: false}      # un déploiement ne réutilise rien d'un autre run
+      - uses: databricks/setup-cli@50445f58300e35bc0d52e91cd1831ee3c7a0e17b  # v1.34.0
       - run: uv sync --all-groups --locked
       - name: Données
         run: |

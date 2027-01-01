@@ -96,6 +96,7 @@ databricks account service-principal-federation-policy create <id_numerique_du_s
 Les deux identifiants numériques sont dans `https://api.github.com/repos/DiasLab27/habitat360-lakehouse` (`owner.id` et `id`).
 
 Dans **Settings > Environments**, créez `uat` et `prod`. Sur `prod`, ajoutez un relecteur obligatoire.
+Dans les deux, sous **Deployment branches and tags**, n'autorisez que les étiquettes `v*`.
 
 | Variable | Valeur |
 |---|---|
