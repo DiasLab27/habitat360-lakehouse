@@ -22,7 +22,7 @@ jobs:
       matrix: {suite: [unit, integration]}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with: {distribution: temurin, java-version: "17"}
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --all-groups --locked
