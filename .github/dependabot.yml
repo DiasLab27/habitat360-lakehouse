@@ -1,4 +1,19 @@
 version: 2
 updates:
-  - {package-ecosystem: github-actions, directory: /, schedule: {interval: monthly}}
-  - {package-ecosystem: uv, directory: /, schedule: {interval: monthly}}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
+    groups:
+      actions: {patterns: ["*"]}
+  - package-ecosystem: uv
+    directory: /
+    schedule: {interval: monthly}
+    groups:                                # une seule PR pour les petites mises à jour
+      mineures:
+        patterns: ["*"]
+        exclude-patterns: ["databricks-labs-dqx"]   # règles de qualité : à relire à part
+        update-types: [minor, patch]
+    ignore:
+      # Spark suit le runtime Databricks (18.x = Spark 4.1) et le Delta de tests/conftest.py : à changer ensemble.
+      - dependency-name: pyspark
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
