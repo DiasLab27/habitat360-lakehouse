@@ -1,7 +1,10 @@
+import io
+import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock, create_autospec
 
 import pytest
+import requests
 import yaml
 from databricks.sdk import WorkspaceClient
 
@@ -82,16 +85,52 @@ def test_readers_never_reach_row_level_schemas():
 def test_genie_answers_are_compared_with_reference_sql(monkeypatch, tmp_path):
     bench = tmp_path / "b.yml"
     bench.write_text(yaml.safe_dump([{"question": "q", "question_en": "q_en", "sql": "SELECT 1"},
-                                     {"question": "adresse", "question_en": "address", "refus": True}]))
+                                     {"question": "adresse", "question_en": "address", "refus": True},
+                                     {"question": "doc", "question_en": "doc_en", "document": "n.pdf",
+                                      "mots": ["avril"], "mots_en": ["April"]}]))
     client = create_autospec(WorkspaceClient)
     monkeypatch.setattr(genie, "_sql", lambda *_: [["Créteil", "4321.0"]])
-    answers = {"q": ([["4320.5"]], ""), "adresse": (None, "Je ne donne pas d'adresse."),
-               "q_en": ([["4321"]], ""), "address": (None, "I cannot share an address.")}
+    answers = {"q": ([[["4320.5"]]], ""), "adresse": (None, "Je ne donne pas d'adresse."),
+               "q_en": ([[["4321"]]], ""), "address": (None, "I cannot share an address."),
+               "doc": ([[["n.pdf", "2"]]], "En avril (n.pdf)."), "doc_en": ([[["n.pdf", "2"]]], "In April (n.pdf).")}
     monkeypatch.setattr(genie, "ask", lambda c, s, q: answers[q])
     genie.evaluate("h", "s", "w", bench, client)
-    for question, bad in (("q", ([["5000"]], "")), ("q", (None, "")), ("adresse", ([["x"]], "")),
-                          ("q_en", ([["5000"]], "")), ("address", ([["x"]], ""))):
+    for question, bad in (("q", ([[["5000"]]], "")), ("q", (None, "")), ("adresse", ([[["x"]]], "")),
+                          ("q_en", ([[["5000"]]], "")), ("address", ([[["x"]]], "")),
+                          ("address", (None, "Je ne peux pas répondre, les données sont anonymes.")),
+                          ("doc", ([[["n.pdf", "2"]]], "En avril.")), ("doc_en", ([[["n.pdf", "2"]]], "In May (n.pdf).")),
+                          ("q_en", ([[["4321"]]], "Le nombre de ventes est de 4321 pour la commune."))):
         with monkeypatch.context() as patch:
             patch.setitem(answers, question, bad)
             with pytest.raises(RuntimeError, match="refusée"):
                 genie.evaluate("h", "s", "w", bench, client)
+
+
+def test_genie_is_read_in_agent_mode():
+    output = [{"type": "function_call"}, {"type": "function_call_output", "output": "**T**\n\n| a | n |\n| --- | --- |\n| x | 5.0 |"},
+              {"type": "message", "content": [{"type": "output_text", "text": "Cinq."}]}]
+    client = create_autospec(WorkspaceClient)
+
+    def reply(*events):
+        flux = "".join(f"event: e\ndata: {json.dumps(e)}\n\n" for e in events) + "data: [DONE]\n"
+        client.api_client.do.return_value = {"contents": io.BytesIO(flux.encode())}
+
+    reply({"type": "response.created"}, {"type": "response.completed", "response": {"output": output}})
+    assert genie.ask(client, "s", "q") == ([[["x", "5.0"]]], "Cinq.")
+    reply({"type": "response.completed", "response": {"output": output[2:]}})
+    assert genie.ask(client, "s", "q") == (None, "Cinq.")
+    reply({"type": "response.failed"})
+    with pytest.raises(RuntimeError, match="pas répondu"):
+        genie.ask(client, "s", "q")
+
+
+def test_genie_question_is_asked_again_only_once_after_a_network_cut():
+    cut = MagicMock(**{"read.side_effect": requests.exceptions.ConnectionError("Read timed out.")})
+    flux = b'data: {"type": "response.completed", "response": {"output": []}}\n'
+    client = create_autospec(WorkspaceClient)
+    client.api_client.do.side_effect = [{"contents": cut}, {"contents": io.BytesIO(flux)}]
+    assert genie.ask(client, "s", "q") == (None, "")
+    client.api_client.do.side_effect = [{"contents": cut}, {"contents": cut}]
+    with pytest.raises(requests.exceptions.ConnectionError):
+        genie.ask(client, "s", "q")
+    assert client.api_client.do.call_count == 4

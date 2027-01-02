@@ -12,6 +12,7 @@ from habitat360 import collectors, config, ops, quality
 
 STORE = ("dim_territoire", "dim_dpe_methodology", "fact_transactions", "fact_dpe", "fact_energy_estimates",
          "mart_commune_year", "mart_revision")
+DOCUMENT_PAGES = "document string, page int, texte string, url string"
 
 
 def _spark():
@@ -44,6 +45,8 @@ def setup(a) -> None:
         spark.sql(f"CREATE SCHEMA IF NOT EXISTS {a.catalog}.{schema}")
     spark.sql(f"CREATE VOLUME IF NOT EXISTS {a.catalog}.ops.archive")
     spark.sql(f"CREATE VOLUME IF NOT EXISTS {a.catalog}.knowledge.documents")
+    spark.sql(f"CREATE TABLE IF NOT EXISTS {a.catalog}.knowledge.document_pages ({DOCUMENT_PAGES}) USING DELTA")
+    spark.sql((files("habitat360") / "sql/search_documents.sql").read_text(encoding="utf-8").replace("{catalog}", a.catalog))
     ops.create_tables(spark, a.catalog)
 
 
@@ -70,7 +73,13 @@ def collect_reference(a) -> None:
 
 
 def collect_documents(a) -> None:
-    collectors.collect_documents(Path(f"/Volumes/{a.catalog}/knowledge/documents"), _archive(a))
+    setup(a)  # ce job peut passer avant le premier run de habitat360
+    spark, folder = _spark(), Path(f"/Volumes/{a.catalog}/knowledge/documents")
+    collectors.collect_documents(folder, _archive(a))
+    rows = collectors.document_pages(folder)
+    spark.createDataFrame(rows, DOCUMENT_PAGES).write.format("delta").mode("overwrite").saveAsTable(
+        f"{a.catalog}.knowledge.document_pages")
+    print(f"{len(rows)} pages de documents lisibles par l'agent")
 
 
 def manifest(a) -> None:

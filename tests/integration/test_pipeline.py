@@ -2,6 +2,7 @@
 
 Ce qui n'existe que sur Databricks (volumes, droits, Metric Views, Genie) est vérifié en DEV puis en UAT.
 """
+from pathlib import Path
 from unittest.mock import create_autospec
 
 import pytest
@@ -143,3 +144,19 @@ def test_metric_views_compute_and_mask(lake):
     (area,) = measures(lake, views["mv_territory_intelligence"], "source.nom_epci = 'MGP'")
     assert area.parc_logements == 400 and area.dpe_pour_100_logements == 100 * 24 / 800
     assert float(area.prix_m2_territoire) == float(measures(lake, views["mv_real_estate"], "true")[0].prix_m2_pondere)
+
+
+def test_document_search_ranks_the_relevant_page_first(spark):
+    spark.sql(f"CREATE SCHEMA IF NOT EXISTS {C}.knowledge")
+    rows = [("a.pdf", 1, "Dispositions légales sur les données. " * 30, "u"),
+            ("b.pdf", 7, "Lexique. Une disposition est une mutation distincte dans un même acte.", "u")]
+    spark.createDataFrame(rows, cli.DOCUMENT_PAGES).write.format("delta").saveAsTable(f"{C}.knowledge.document_pages")
+    sql = Path(cli.__file__).parent / "sql/search_documents.sql"
+    spark.sql(sql.read_text(encoding="utf-8").replace("{catalog}", C))
+    spark.sql(f"USE {C}.knowledge")  # Spark local refuse le nom complet d'une fonction table
+    try:
+        found = spark.sql("SELECT * FROM search_documents('disposition mutation acte')").collect()
+        assert (found[0].document, found[0].page) == ("b.pdf", 7) and len(found) <= 5
+        assert spark.sql("SELECT * FROM search_documents('introuvable')").count() == 0
+    finally:
+        spark.sql(f"USE {C}.default")

@@ -29,6 +29,7 @@ resources:
               column_configs:
                 - {column_name: commune, enable_format_assistance: true, enable_entity_matching: true}
                 - {column_name: departement, enable_format_assistance: true, enable_entity_matching: true}
+                - {column_name: parc_logements, description: ["Logements au dernier recensement INSEE. Chiffre unique, répété à l'identique sur chaque année : ne jamais regrouper ni détailler par année."]}
           tables:
             - identifier: ${var.catalog}.gold.mart_revision
               description: ["Chiffres modifiés depuis la publication précédente, avec l'ancienne valeur, la nouvelle et la cause."]
@@ -36,18 +37,19 @@ resources:
           text_instructions:
             - id: "20000000000000000000000000000001"
               content:
-                - "Réponds dans la langue de la question, français ou anglais, avec les mêmes chiffres et les mêmes limites. Les noms de communes restent en français.\n"
+                - "LANGUAGE RULE, before anything else: if the question is written in English, write the whole answer in English (title, text, table headers, query titles), even though the data, the documents and the instructions below are in French. Si la question est en français, réponds entièrement en français. Mêmes chiffres et mêmes limites dans les deux langues. Les noms de communes restent en français.\n"
                 - "Valeurs à utiliser dans les filtres, même si la question est en anglais : apartment ou flat = 'Appartement', house = 'Maison'. EPC ou energy certificate = DPE.\n"
-                - "Les documents sont en français : pour une question en anglais, traduis le passage utile et cite le document et la page d'origine.\n"
+                - "Définition, méthode, calendrier ou licence des données : appelle search_documents avec 2 à 6 mots-clés en français, même si la question est en anglais, renvoie document, page et extrait, puis cite le fichier et la page. Traduis le passage utile si la question est en anglais. Si rien n'est trouvé, dis-le.\n"
                 - "Prix et ventes : mv_real_estate. Diagnostics : mv_energy_performance. Parc INSEE et comparaisons : mv_territory_intelligence. Écarts entre publications : mart_revision.\n"
                 - "Le prix au m2 concerne les ventes résidentielles simples (un seul logement), annexes incluses. Par défaut, donne le prix médian, l'année et le nombre de ventes.\n"
-                - "« Passoire thermique » = classe F ou G. La part porte sur les diagnostics valides, jamais sur le parc total.\n"
+                - "« Passoire thermique » = classe F ou G (« energy-inefficient home » en anglais). La part porte sur les diagnostics valides, jamais sur le parc total.\n"
                 - "Une part F/G faible peut venir des DPE déduits d'un DPE d'immeuble : vérifie la dimension origine avant d'interpréter.\n"
                 - "Une variation entre deux années ne prouve rien sur les rénovations : précise toujours cette limite.\n"
                 - "NULL signifie moins de 10 observations : réponds « effectif insuffisant » (« not enough data » en anglais), n'estime pas et ne déduis pas la valeur par soustraction.\n"
                 - "Les ventes de la dernière année peuvent ne couvrir qu'un semestre : compare semestre à semestre.\n"
                 - "Paris est suivi par arrondissement ; pour Paris entier, filtre code_departement = '75'.\n"
-                - "N'exécute aucune requête et explique pourquoi si on te demande une adresse, un bien précis, une personne, une prévision ou un avis juridique.\n"
+                - "N'exécute aucune requête et explique pourquoi, en anglais si la question est en anglais, si on te demande une adresse, un bien précis, une personne, une prévision ou un avis juridique.\n"
+                - "Before sending: an English question must get an English answer, including for sales, prices and DPE counts.\n"
           example_question_sqls:
             - id: "30000000000000000000000000000001"
               question: ["Quel est le prix médian au m2 par commune du Val-de-Marne en 2025 ?"]
@@ -61,3 +63,11 @@ resources:
             - id: "30000000000000000000000000000004"
               question: ["What was the median price per square metre of apartments in Val-de-Marne in 2025?"]
               sql: ["SELECT MEASURE(prix_m2_median) AS median_price_per_sqm, MEASURE(nb_ventes_eligibles) AS sales FROM ${var.catalog}.gold.mv_real_estate WHERE code_departement = '94' AND type_logement = 'Appartement' AND annee = 2025"]
+            - id: "30000000000000000000000000000005"
+              question: ["Which towns in Val-de-Marne have the largest housing stock?"]
+              sql: ["SELECT commune, MEASURE(parc_logements) AS homes FROM ${var.catalog}.gold.mv_territory_intelligence WHERE code_departement = '94' GROUP BY commune ORDER BY homes DESC LIMIT 10"]
+            - id: "30000000000000000000000000000006"
+              question: ["Que disent les documents sur la surface Carrez ?"]
+              sql: ["SELECT document, page, extrait FROM ${var.catalog}.knowledge.search_documents('surface Carrez lot')"]
+          sql_functions:
+            - {id: "40000000000000000000000000000001", identifier: "${var.catalog}.knowledge.search_documents"}

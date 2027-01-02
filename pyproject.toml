@@ -7,7 +7,12 @@ name = "habitat360"
 version = "1.0.0"
 description = "Lakehouse Azure Databricks : marché immobilier et performance énergétique en Île-de-France"
 requires-python = ">=3.12,<3.13"
-dependencies = ["databricks-labs-dqx==0.17.2", "python-calamine>=0.3,<1", "pyyaml~=6.0"]
+dependencies = [
+    "databricks-labs-dqx==0.17.2",
+    "pypdf>=5,<7",
+    "python-calamine>=0.3,<1",
+    "pyyaml~=6.0",
+]
 
 [project.scripts]
 h360 = "habitat360.cli:main"

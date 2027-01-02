@@ -130,6 +130,7 @@ def grant_readers(spark, catalog: str, group: str) -> list[Check]:
         spark.sql(f"GRANT SELECT ON TABLE {catalog}.gold.{name} TO `{group}`")
     spark.sql(f"GRANT USE SCHEMA ON SCHEMA {catalog}.knowledge TO `{group}`")
     spark.sql(f"GRANT READ VOLUME ON VOLUME {catalog}.knowledge.documents TO `{group}`")
+    spark.sql(f"GRANT EXECUTE ON FUNCTION {catalog}.knowledge.search_documents TO `{group}`")
     checks = []
     for schema in PRIVATE:
         rights = {r[1].replace("_", " ") for r in spark.sql(f"SHOW GRANTS `{group}` ON SCHEMA {catalog}.{schema}").collect()}

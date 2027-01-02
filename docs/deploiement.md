@@ -1,7 +1,7 @@
 # Déploiement
 
 Ordre : DEV sur le Val-de-Marne, puis UAT et PROD par GitHub Actions, puis extension à la région.
-**Aucune de ces étapes cloud n'a encore été exécutée** : voir [vérifications](verifications.md).
+DEV est fait ; UAT et PROD restent à faire : voir [vérifications](verifications.md).
 
 ## 0. Prérequis
 
@@ -73,15 +73,12 @@ cd consumption && databricks bundle deploy -t dev && databricks bundle summary -
 cd .. && uv run h360 genie-eval --catalog habitat_dev --space-id <id> --warehouse-id <id>
 ```
 
-**Documents, une seule fois.** L'attachement d'un volume n'est pas décrit dans le format public de l'agent :
+**Documents.** Le job `documents` dépose les PDF dans le volume `knowledge.documents` et leur texte, page par page, dans la
+table `knowledge.document_pages`. L'agent y cherche avec la fonction `knowledge.search_documents`. Rien n'est à ajouter à la
+main. La recette vérifie que l'agent cite le bon fichier, en français et en anglais.
 
-1. Dans l'agent : **Sources > Add**, choisissez `habitat_dev.knowledge.documents` et décrivez son contenu.
-2. Exportez : `databricks bundle generate genie-space --existing-id <id> --key habitat360`.
-3. Reportez dans `consumption/genie.yml` le bloc ajouté, en remplaçant `habitat_dev` par `${var.catalog}`.
-
-Sans cette étape 3, le prochain déploiement pourrait détacher le volume. Testez ensuite en mode agent : « Comment
-DVF définit-il une mutation ? » doit citer la notice et sa page.
-Reposez la question en anglais (« How does DVF define a transaction? ») : la réponse doit être en anglais et citer la même notice.
+La recette interroge l'agent en mode **Agent**, celui de l'interface. En mode **Chat**, une question sur les documents affiche
+les extraits sans réponse rédigée.
 
 ## 6. Relier GitHub à Databricks
 
