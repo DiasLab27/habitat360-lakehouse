@@ -77,6 +77,9 @@ cd .. && uv run h360 genie-eval --catalog habitat_dev --space-id <id> --warehous
 table `knowledge.document_pages`. L'agent y cherche avec la fonction `knowledge.search_documents`. Rien n'est à ajouter à la
 main. La recette vérifie que l'agent cite le bon fichier, en français et en anglais.
 
+Deux questions portent sur toute la région. La recette les ignore, et le signale, tant que les huit départements ne sont
+pas publiés.
+
 La recette interroge l'agent en mode **Agent**, celui de l'interface. En mode **Chat**, une question sur les documents affiche
 les extraits sans réponse rédigée.
 

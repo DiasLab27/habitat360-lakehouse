@@ -7,7 +7,7 @@ Ce fichier sépare ce qui est prouvé de ce qui reste à prouver.
 
 | Contrôle | Résultat |
 |---|---|
-| Tests | 39 unitaires et 4 d'intégration réussis, sur données synthétiques |
+| Tests | 40 unitaires et 4 d'intégration réussis, sur données synthétiques |
 | Bundles | Conformes au schéma de la CLI 1.27 (structure seulement) |
 | Contrats | Acceptés par le générateur de la plateforme d'ingestion, pour UAT et PROD (`--check`) |
 | Collecte réelle | 1 078 724 lignes DVF, 2 120 347 DPE, 4 PDF. Empreintes DVF conformes, totaux DPE complets |
@@ -78,11 +78,11 @@ Exécuté les 1er et 2 janvier 2027, avec une machine Standard_D4s_v3 (4 vCPU, 1
 | Metric Views | Trois vues créées ; ventes et DPE lus avec `MEASURE()` |
 | Droits | `habitat360_analysts` lit les Metric Views et `mart_revision`, aucun droit sur les lignes de détail |
 | Documents | 4 PDF, 35 pages lisibles, recherche par mots-clés |
-| Agent Genie | 9 questions en français et en anglais, recette passée deux fois : 7 réponses exactes sur 7 et 2 refus sur 2 par langue, toujours dans la langue de la question |
+| Agent Genie | Recette passée deux fois : 7 réponses exactes sur 7 et 2 refus sur 2 par langue, toujours dans la langue de la question |
 
 La recette Genie utilise le mode Agent, dont l'API est en bêta. Un essai précédent avait été interrompu par une coupure
-réseau : le délai d'attente est maintenant de 180 s, et une question coupée est reposée une seule fois. Ces 9 questions
-ne garantissent pas la justesse de toutes les autres.
+réseau : le délai d'attente est maintenant de 180 s, et une question coupée est reposée une seule fois. Ces
+questions ne garantissent pas la justesse de toutes les autres.
 
 ### Huit départements
 
@@ -96,6 +96,7 @@ Un passage, avec le paramètre `departements` à `idf` et sans redéploiement.
 | Chiffres publiés | Ventes, prix moyens, DPE valides et part F ou G identiques au tableau ci-dessus, pour les 8 départements et les 3 années |
 | Val-de-Marne | Aucune révision par rapport à la publication précédente |
 | Contrôles qualité | 55 contrôles bloquants réussis. 3 avertissements : 523 surfaces côté ventes, 5 744 surfaces et 78 consommations côté DPE |
+| Agent Genie | Recette passée deux fois, avec deux questions régionales en plus : 9 réponses exactes sur 9 et 2 refus sur 2 par langue |
 
 Durées : collecte des DPE 26 min, ingestion Bronze 15 min, Silver 7,5 min, Gold 1,5 min. La collecte dépend surtout du
 serveur de l'ADEME.
@@ -108,7 +109,6 @@ faites à partir des durées et des prix publics, sans le moteur Photon, les dis
 ## Pas encore vérifié
 
 - UAT et PROD : service principal, OIDC, approbation dans GitHub ;
-- la recette de l'agent Genie sur les huit départements ;
 - l'accès réel d'un utilisateur du groupe des analystes ;
 - les coûts réels, sur la facture Azure ;
 - la licence des données du SDES.

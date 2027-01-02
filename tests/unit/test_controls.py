@@ -134,3 +134,19 @@ def test_genie_question_is_asked_again_only_once_after_a_network_cut():
     with pytest.raises(requests.exceptions.ConnectionError):
         genie.ask(client, "s", "q")
     assert client.api_client.do.call_count == 4
+
+
+def test_regional_genie_questions_wait_for_the_eight_departements(monkeypatch, tmp_path, capsys):
+    bench = tmp_path / "b.yml"
+    bench.write_text(yaml.safe_dump([
+        {"question": "q", "question_en": "q", "sql": "SELECT 1"},
+        {"question": "région", "question_en": "region", "sql": "SELECT 1", "region": True}]))
+    asked, published = [], [["94"]]
+    monkeypatch.setattr(genie, "_sql", lambda c, w, s: published if "DISTINCT" in s else [["5"]])
+    monkeypatch.setattr(genie, "ask", lambda c, s, q: asked.append(q) or ([[["5"]]], ""))
+    genie.evaluate("h", "s", "w", bench, create_autospec(WorkspaceClient))
+    assert asked == ["q", "q"] and "IGNORÉE région" in capsys.readouterr().out
+    published[:] = [[dep] for dep in config.DEPARTEMENTS]
+    asked.clear()
+    genie.evaluate("h", "s", "w", bench, create_autospec(WorkspaceClient))
+    assert asked == ["q", "région", "q", "region"]

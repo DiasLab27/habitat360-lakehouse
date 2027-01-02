@@ -8,6 +8,8 @@ from pathlib import Path
 
 import yaml
 
+from habitat360.config import DEPARTEMENTS
+
 TOLERANCE = 0.005
 LANGUAGES = {"français": "question", "anglais": "question_en"}
 # Mots courants propres à chaque langue : ils suffisent à reconnaître celle d'une phrase.
@@ -101,6 +103,12 @@ def evaluate(catalog: str, space_id: str, warehouse_id: str, benchmark: Path, cl
         client = WorkspaceClient(config=Config(http_timeout_seconds=TIMEOUT))
     failures = []
     cases = yaml.safe_load(benchmark.read_text(encoding="utf-8"))
+    published = {row[0] for row in _sql(
+        client, warehouse_id, f"SELECT DISTINCT code_departement FROM {catalog}.gold.dim_territoire")}
+    if missing := sorted(set(DEPARTEMENTS) - published):
+        for case in (c for c in cases if c.get("region")):
+            print(f"IGNORÉE {case['question']} (départements non publiés : {', '.join(missing)})")
+        cases = [c for c in cases if not c.get("region")]
     # Chaque langue est jugée seule : une moyenne cacherait un agent faible en anglais.
     for language, field in LANGUAGES.items():
         score, refused, misspoken = [], [], []
