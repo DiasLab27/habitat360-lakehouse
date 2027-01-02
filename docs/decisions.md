@@ -12,7 +12,7 @@
 | 8 | Archiver l'original DVF | La DGFiP remplace tous ses fichiers à chaque mise à jour | |
 | 9 | Comparer des agrégats, pas des mutations, entre deux livraisons | `id_mutation` n'est pas stable d'une livraison à l'autre | Identifiant stable à la source |
 | 10 | Analystes limités aux Metric Views et à `mart_revision` | Les lignes de détail permettraient de reconstituer une vente | |
-| 11 | Documents lus par Genie dans un volume, sans index AI Search | Fonction native, aucun endpoint facturé en continu | Réponses ou citations insuffisantes à la recette |
+| 11 | Texte des documents dans une table, une ligne par page, sans index AI Search | L'ajout d'un volume à l'agent n'est pas proposé dans le workspace de DEV. 35 pages : une table suffit, tout reste dans le code et aucun endpoint n'est facturé en continu | Réponses ou citations insuffisantes à la recette |
 | 12 | Pas d'agent séparé | Genie combine déjà SQL et documents en mode agent | Besoin d'outils ou de routage que Genie n'offre pas |
 | 13 | IRIS reporté | Demande les coordonnées, multiplie les petits effectifs et le risque de réidentification | Un besoin confirmé au quartier. Les originaux archivés permettront de reprendre l'historique des ventes |
 | 14 | Cluster classique d'un nœud (4 vCPU) | Tient dans le quota de 10 vCPU, même runtime que la plateforme | Quota ou durée. Serverless demanderait de retirer `.cache()` dans `dqx.py` |

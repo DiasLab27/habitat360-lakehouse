@@ -338,3 +338,16 @@ def collect_documents(documents: Path, archive: Path) -> None:
             print(f"{path.name}: retiré")
 
 
+def document_pages(documents: Path) -> list[tuple[str, int, str, str]]:
+    """(document, page, texte, url) de chaque page : l'agent Genie lit cette table, pas les PDF."""
+    from pypdf import PdfReader
+
+    rows = []
+    for name, spec in sources()["documents"].items():
+        texts = [" ".join((page.extract_text() or "").split()) for page in PdfReader(documents / name).pages]
+        if not any(texts):
+            raise ValueError(f"{name} : aucun texte lisible (PDF scanné ?)")
+        rows += [(name, number, text, spec["url"]) for number, text in enumerate(texts, 1) if text]
+    return rows
+
+

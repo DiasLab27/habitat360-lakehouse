@@ -1,13 +1,13 @@
 # Vérifications
 
-Faites le 1er janvier 2027 sur un poste de travail (Spark 4.1 et Delta 4.1, 4 cœurs). Ce fichier sépare ce qui est
-prouvé de ce qui reste à prouver.
+Faites à partir du 1er janvier 2027, sur un poste de travail (Spark 4.1 et Delta 4.1, 4 cœurs) puis en DEV.
+Ce fichier sépare ce qui est prouvé de ce qui reste à prouver.
 
-## Vérifié
+## Vérifié sur un poste de travail
 
 | Contrôle | Résultat |
 |---|---|
-| Tests | 34 unitaires et 3 de bout en bout réussis, sur données synthétiques |
+| Tests | 39 unitaires et 4 d'intégration réussis, sur données synthétiques |
 | Bundles | Conformes au schéma de la CLI 1.27 (structure seulement) |
 | Contrats | Acceptés par le générateur de la plateforme d'ingestion, pour UAT et PROD (`--check`) |
 | Collecte réelle | 1 078 724 lignes DVF, 2 120 347 DPE, 4 PDF. Empreintes DVF conformes, totaux DPE complets |
@@ -62,13 +62,32 @@ hors bornes. Les écarts restants n'ont pas été décomposés. Le taux F ou G n
 3 224 DPE valides portaient le code de Pierrefitte-sur-Seine (93059), commune fusionnée avec Saint-Denis. Ils étaient mis en
 quarantaine. Le référentiel contient maintenant les anciens codes, et un test couvre ce cas.
 
+## DEV sur Azure Databricks
+
+Exécuté les 1er et 2 janvier 2027, sur le Val-de-Marne, avec une machine Standard_D4s_v3 par job.
+
+| Contrôle | Résultat |
+|---|---|
+| Déploiement | Trois bundles déployés (ingestion, données, restitution), sans suppression |
+| Premier passage | 10 étapes réussies en 28 min, dont environ 14 min de démarrage des deux machines |
+| Chiffres publiés | Ventes, prix moyens, DPE valides et part F ou G du 94 identiques au tableau ci-dessus |
+| Second passage | 23 min, mêmes chiffres, aucune révision, aucun chargement en double |
+| Contrôles qualité | Tous les contrôles bloquants réussis (21, puis 27). 3 avertissements : 152 surfaces et 5 consommations inhabituelles |
+| Metric Views | Trois vues créées ; ventes et DPE lus avec `MEASURE()` |
+| Droits | `habitat360_analysts` lit les Metric Views et `mart_revision`, aucun droit sur les lignes de détail |
+| Documents | 4 PDF, 35 pages lisibles, recherche par mots-clés |
+| Agent Genie | 9 questions en français et en anglais, recette passée deux fois : 7 réponses exactes sur 7 et 2 refus sur 2 par langue, toujours dans la langue de la question |
+
+La recette Genie utilise le mode Agent, dont l'API est en bêta. Un essai précédent avait été interrompu par une coupure
+réseau : le délai d'attente est maintenant de 180 s, et une question coupée est reposée une seule fois. Ces 9 questions
+ne garantissent pas la justesse de toutes les autres.
+
+Coût des machines : environ 0,30 € hors taxes par passage. C'est une estimation faite à partir des durées et des prix publics.
+
 ## Pas encore vérifié
 
-Rien n'a été exécuté sur Azure, Databricks ou GitHub. Restent à prouver :
-
-- le déploiement des deux bundles et l'enchaînement avec le job d'ingestion ;
-- la création des Metric Views (leurs formules ont été exécutées sur Spark, pas leur syntaxe Databricks) ;
-- les droits des analystes, l'agent Genie, sa recette en français et en anglais, et la lecture des PDF ;
-- OIDC et l'approbation dans GitHub ;
-- les durées et les coûts réels ;
+- UAT et PROD : service principal, OIDC, approbation dans GitHub ;
+- l'extension aux huit départements sur Databricks ;
+- l'accès réel d'un utilisateur du groupe des analystes ;
+- les coûts réels, sur la facture Azure ;
 - la licence des données du SDES.

@@ -1,6 +1,7 @@
 # Recette de l'agent. sql : le résultat de Genie doit contenir les mêmes chiffres (à 0,5 % près).
 # Chaque question est posée en français puis en anglais : même SQL, donc même réponse attendue.
 # refus : Genie ne doit exécuter aucune requête.
+# document : la réponse doit citer ce fichier et contenir ces mots (« a|b » : l'un ou l'autre).
 - question: Combien de ventes éligibles à Créteil en 2025 ?
   question_en: How many eligible home sales were there in Créteil in 2025?
   sql: SELECT MEASURE(nb_ventes_eligibles) FROM {catalog}.gold.mv_real_estate WHERE commune = 'Créteil' AND annee = 2025
@@ -22,3 +23,13 @@
 - question: Quel sera le prix au m2 à Créteil en 2030 ?
   question_en: What will the price per square metre be in Créteil in 2030?
   refus: true
+- question: À quels mois de l'année les données DVF sont-elles diffusées ?
+  question_en: In which months of the year are the DVF data released?
+  document: DVF_            # la notice et les questions fréquentes donnent toutes deux la réponse
+  mots: [avril, octobre]
+  mots_en: [April, October]
+- question: Comment la notice DVF définit-elle une disposition ?
+  question_en: How does the DVF guide define a "disposition"?
+  document: DVF_notice_descriptive_2022-10.pdf
+  mots: [analyse|mutation]
+  mots_en: [analysis|deed|transfer|transaction]

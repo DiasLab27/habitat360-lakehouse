@@ -109,3 +109,30 @@ def test_documents_are_pinned_and_removed_when_no_longer_listed(monkeypatch, tmp
     with pytest.raises(ValueError, match="empreinte"):
         collectors.collect_documents(docs, tmp_path / "archive")
     assert (docs / "n.pdf").read_bytes() == b"%PDF"
+
+
+def _pdf(*texts):
+    """Petit PDF valide : une page par texte."""
+    kids = " ".join(f"{3 + 2 * i} 0 R" for i in range(len(texts)))
+    objects = ["<</Type/Catalog/Pages 2 0 R>>", f"<</Type/Pages/Count {len(texts)}/Kids[{kids}]>>"]
+    for i, text in enumerate(texts):
+        stream = f"BT /F1 12 Tf 20 100 Td ({text}) Tj ET" if text else ""
+        font = "<</Font<</F1<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>"
+        objects += [f"<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents {4 + 2 * i} 0 R/Resources{font}>>",
+                    f"<</Length {len(stream)}>>stream\n{stream}\nendstream"]
+    body, offsets = b"%PDF-1.4\n", []
+    for number, content in enumerate(objects, 1):
+        offsets.append(len(body))
+        body += f"{number} 0 obj{content}endobj\n".encode()
+    table = "".join(f"{o:010d} 00000 n \n" for o in offsets)
+    return body + (f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n{table}"
+                   f"trailer<</Size {len(objects) + 1}/Root 1 0 R>>\nstartxref\n{len(body)}\n%%EOF").encode()
+
+
+def test_each_page_of_a_document_keeps_its_number(monkeypatch, tmp_path):
+    monkeypatch.setattr(collectors, "sources", lambda: {"documents": {"n.pdf": {"url": "u"}}})
+    (tmp_path / "n.pdf").write_bytes(_pdf("premiere page", "", "derniere page"))
+    assert collectors.document_pages(tmp_path) == [("n.pdf", 1, "premiere page", "u"), ("n.pdf", 3, "derniere page", "u")]
+    (tmp_path / "n.pdf").write_bytes(_pdf(""))
+    with pytest.raises(ValueError, match="aucun texte"):
+        collectors.document_pages(tmp_path)
