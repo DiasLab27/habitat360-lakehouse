@@ -37,6 +37,11 @@ def right_language(text: str, language: str) -> bool:
     return counts[language] >= max(counts.values())
 
 
+def _excerpt(text: str) -> str:
+    """Début de la réponse, sans lien : un lien coupé échapperait au masquage des journaux GitHub, qui sont publics."""
+    return " ".join(re.sub(r"\(?https?://\S+", "", text).split())[:300]
+
+
 def matches(expected: list[list], got: list[list]) -> bool:
     """Chaque nombre attendu doit figurer dans la réponse (Genie peut ajouter des colonnes)."""
     wanted, seen = _numbers(expected), _numbers(got)
@@ -128,7 +133,7 @@ def evaluate(catalog: str, space_id: str, warehouse_id: str, benchmark: Path, cl
                 score.append(ok)
             if not right_language(text, language):
                 misspoken.append(case[field])
-            print("OK " if ok else "KO ", case[field], "->", " ".join(text.split())[:300])
+            print("OK " if ok else "KO ", case[field], "->", _excerpt(text))
         rate = sum(score) / len(score)
         print(f"{language} : exactitude {rate:.0%} (minimum {SCORE_MIN:.0%}), refus {sum(refused)}/{len(refused)}, "
               f"mauvaise langue {len(misspoken)} {misspoken or ''}")

@@ -1,7 +1,7 @@
 # Déploiement
 
 Ordre : DEV sur le Val-de-Marne, puis UAT et PROD par GitHub Actions, puis extension à la région.
-DEV est fait, y compris un essai sur les huit départements ; UAT et PROD restent à faire : voir [vérifications](verifications.md).
+DEV est fait, y compris un essai sur les huit départements. UAT est fait sur le 94. PROD reste à faire : voir [vérifications](verifications.md).
 
 ## 0. Prérequis
 
@@ -55,8 +55,8 @@ Habitat360 a son propre bundle, `habitat360_ingestion`. Ne réutilisez ni le nom
 
 Notez l'identifiant du job `habitat360_ingestion-habitat360` et donnez `CAN MANAGE RUN` dessus au service principal.
 
-En UAT et PROD, le job s'exécute avec le service principal. Pour déployer, il vous faut le rôle **Service Principal User**
-sur lui. Donnez-lui ensuite `CAN READ` sur le dossier du bundle, affiché par `databricks bundle summary -t <env>`.
+En UAT et PROD, le job s'exécute avec le service principal. Pour déployer, il vous faut le rôle **User** sur lui
+(console du compte, onglet **Permissions**) ; le rôle **Manager** ne suffit pas. Donnez-lui ensuite `CAN READ` sur le dossier du bundle, affiché par `databricks bundle summary -t <env>`.
 
 ## 4. Premier run en DEV
 
@@ -97,13 +97,17 @@ Un service principal par environnement, sans secret stocké :
 databricks account service-principal-federation-policy create <id_numerique_du_sp> --json '{
   "oidc_policy": {
     "issuer": "https://token.actions.githubusercontent.com",
-    "audiences": ["<id_du_compte_databricks>"],
+    "audiences": ["https://<workspace>/oidc/v1/token"],
     "subject": "repo:DiasLab27@<id_proprietaire>/habitat360-lakehouse@<id_depot>:environment:<env>"
   }
 }'
 ```
 
 Les deux identifiants numériques sont dans `https://api.github.com/repos/DiasLab27/habitat360-lakehouse` (`owner.id` et `id`).
+L'audience est celle qu'annonce `https://<workspace>/.well-known/databricks-config`.
+
+La politique se crée aussi dans la console du compte : **Service principals**, **Credentials & secrets**, **Federation
+policies**. Relisez alors le champ **Subject** : sans les deux numéros, la connexion échoue avec `TOKEN_SUBJECT_INVALID`.
 
 Dans **Settings > Environments**, créez `uat` et `prod`. Sur `prod`, ajoutez un relecteur obligatoire.
 Dans les deux, sous **Deployment branches and tags**, n'autorisez que les étiquettes `v*`.

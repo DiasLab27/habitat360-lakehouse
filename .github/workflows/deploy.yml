@@ -34,6 +34,9 @@ jobs:
           host="${DATABRICKS_HOST#https://}"; host="${host%/}"
           echo "::add-mask::$host"                       # les liens affichés par la CLI et par Genie
           id="${host#adb-}"; echo "::add-mask::${id%%.*}"  # numéro du workspace, présent dans les liens
+          # Identifiant du compte, affiché par la CLI quand la connexion échoue.
+          account=$(curl -sf --max-time 20 "https://$host/.well-known/databricks-config" | jq -r '.account_id // empty') || true
+          [ -z "$account" ] || echo "::add-mask::$account"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: {persist-credentials: false}
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2

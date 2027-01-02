@@ -1,13 +1,13 @@
 # Vérifications
 
-Faites à partir du 1er janvier 2027, sur un poste de travail (Spark 4.1 et Delta 4.1, 4 cœurs) puis en DEV.
+Faites à partir du 1er janvier 2027, sur un poste de travail (Spark 4.1 et Delta 4.1, 4 cœurs) puis en DEV et en UAT.
 Ce fichier sépare ce qui est prouvé de ce qui reste à prouver.
 
 ## Vérifié sur un poste de travail
 
 | Contrôle | Résultat |
 |---|---|
-| Tests | 44 unitaires et 4 d'intégration réussis, sur données synthétiques |
+| Tests | 45 unitaires et 4 d'intégration réussis, sur données synthétiques |
 | Bundles | Conformes au schéma de la CLI 1.27 (structure seulement) |
 | Contrats | Acceptés par le générateur de la plateforme d'ingestion, pour UAT et PROD (`--check`) |
 | Collecte réelle | 1 078 724 lignes DVF, 2 120 347 DPE, 4 PDF. Empreintes DVF conformes, totaux DPE complets |
@@ -106,9 +106,24 @@ serveur de l'ADEME.
 Machines : environ 0,30 € hors taxes par passage pour le 94 et 0,55 € pour les huit départements. Ce sont des estimations
 faites à partir des durées et des prix publics, sans le moteur Photon, les disques ni le réseau.
 
+## UAT, déployé par GitHub Actions
+
+Version `v1.0.0-rc1`, le 2 janvier 2027, sur le Val-de-Marne, dans le même workspace que DEV.
+
+| Contrôle | Résultat |
+|---|---|
+| Connexion | GitHub se connecte avec le service principal, sans secret Databricks. Une politique incorrecte a été refusée avant tout déploiement |
+| Droits | Le service principal, sans être administrateur, crée ses tables, lance l'ingestion, crée le SQL Warehouse et l'agent |
+| Séparation | Le compte utilisé en DEV n'a pas accès au catalogue `main_uat` |
+| Documents | Job réussi en 13 min |
+| Passage | 10 étapes réussies en 35 min, sans nouvelle tentative |
+| Agent Genie | 7 réponses exactes sur 7 et 2 refus sur 2 par langue, avec les mêmes chiffres qu'en DEV. Les 2 questions régionales sont ignorées, comme prévu |
+| PROD | Non lancée : le tiret de l'étiquette arrête la chaîne après UAT |
+
 ## Pas encore vérifié
 
-- UAT et PROD : service principal, OIDC, approbation dans GitHub ;
+- PROD, et l'approbation dans GitHub ;
+- un retour arrière et l'e-mail d'alerte en cas d'échec, sur Databricks ;
 - l'accès réel d'un utilisateur du groupe des analystes ;
 - les coûts réels, sur la facture Azure ;
 - la licence des données du SDES.
