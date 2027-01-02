@@ -150,3 +150,10 @@ def test_regional_genie_questions_wait_for_the_eight_departements(monkeypatch, t
     asked.clear()
     genie.evaluate("h", "s", "w", bench, create_autospec(WorkspaceClient))
     assert asked == ["q", "région", "q", "region"]
+
+
+def test_genie_excerpts_never_show_a_link():
+    url = "https://adb-123.19.azuredatabricks.net/genie/rooms/1?o=123"
+    text = f"**603 ventes** \\[[1]({url})\\]. Voir {url} " + "x " * 120 + f"[2]({url})"
+    assert "adb-" not in genie._excerpt(text) and "o=123" not in genie._excerpt(text)
+    assert genie._excerpt(text).startswith("**603 ventes**") and len(genie._excerpt(text)) <= 300
