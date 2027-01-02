@@ -12,9 +12,10 @@ energy performance certificates, rated A to G, collected by ADEME, the French en
 
 ## Status
 
-The code and calculations have run on a workstation with real data for all eight departments (the French equivalent of
-counties). **Nothing has run on Azure, Databricks or GitHub Actions yet.** See the
-[verification report](docs/verifications.md) (in French) for what is proven and what is not.
+The full pipeline has run in a development environment on Azure Databricks, with real data for all eight departments (the
+French equivalent of counties). Its results match those computed on a workstation. **The UAT and production environments
+have not been deployed yet.** See the [verification report](docs/verifications.md) (in French) for what is proven and what
+is not.
 
 ## What it does
 
