@@ -46,7 +46,7 @@ Prix moyens en €/m², maisons et appartements. Source officielle :
 | 2025 | Val-de-Marne | 13 227 | 14 139 | 5 165 | 5 177 | −0,2 % | 76 641 | 10,5 % |
 | 2025 | Val-d’Oise | 11 326 | 11 898 | 3 485 | 3 525 | −1,1 % | 56 039 | 7,0 % |
 | 2026 | Paris | 14 269 | 14 691 | 10 261 | 10 119 | +1,4 % | 127 124 | 21,0 % |
-| 2026 | Seine-et-Marne | 7 075 | 7 231 | 3 093 | 3 110 | −0,6 % | 38 289 | 10,1 % |
+| 2026 | Seine-et-Marne | 7 075 | 7 231 | 3 093 | 3 110 | −0,6 % | 38 289 | 10,0 % |
 | 2026 | Yvelines | 6 811 | 6 909 | 4 187 | 4 214 | −0,6 % | 46 356 | 10,4 % |
 | 2026 | Essonne | 5 765 | 5 860 | 3 230 | 3 241 | −0,4 % | 36 657 | 9,2 % |
 | 2026 | Hauts-de-Seine | 8 581 | 8 824 | 6 775 | 6 752 | +0,3 % | 60 125 | 14,8 % |
@@ -64,7 +64,9 @@ quarantaine. Le référentiel contient maintenant les anciens codes, et un test 
 
 ## DEV sur Azure Databricks
 
-Exécuté les 1er et 2 janvier 2027, sur le Val-de-Marne, avec une machine Standard_D4s_v3 par job.
+Exécuté les 1er et 2 janvier 2027, avec une machine Standard_D4s_v3 (4 vCPU, 16 Go) par job.
+
+### Val-de-Marne
 
 | Contrôle | Résultat |
 |---|---|
@@ -82,12 +84,31 @@ La recette Genie utilise le mode Agent, dont l'API est en bêta. Un essai préc�
 réseau : le délai d'attente est maintenant de 180 s, et une question coupée est reposée une seule fois. Ces 9 questions
 ne garantissent pas la justesse de toutes les autres.
 
-Coût des machines : environ 0,30 € hors taxes par passage. C'est une estimation faite à partir des durées et des prix publics.
+### Huit départements
+
+Un passage, avec le paramètre `departements` à `idf` et sans redéploiement.
+
+| Contrôle | Résultat |
+|---|---|
+| Passage | 10 étapes réussies en 60 min, sans nouvelle tentative |
+| Collecte | 2 120 347 lignes DPE et 1 078 724 lignes DVF |
+| Publication | 437 492 mutations et 2 056 610 DPE valides, comme sur le poste de travail |
+| Chiffres publiés | Ventes, prix moyens, DPE valides et part F ou G identiques au tableau ci-dessus, pour les 8 départements et les 3 années |
+| Val-de-Marne | Aucune révision par rapport à la publication précédente |
+| Contrôles qualité | 55 contrôles bloquants réussis. 3 avertissements : 523 surfaces côté ventes, 5 744 surfaces et 78 consommations côté DPE |
+
+Durées : collecte des DPE 26 min, ingestion Bronze 15 min, Silver 7,5 min, Gold 1,5 min. La collecte dépend surtout du
+serveur de l'ADEME.
+
+### Coût
+
+Machines : environ 0,30 € hors taxes par passage pour le 94 et 0,55 € pour les huit départements. Ce sont des estimations
+faites à partir des durées et des prix publics, sans le moteur Photon, les disques ni le réseau.
 
 ## Pas encore vérifié
 
 - UAT et PROD : service principal, OIDC, approbation dans GitHub ;
-- l'extension aux huit départements sur Databricks ;
+- la recette de l'agent Genie sur les huit départements ;
 - l'accès réel d'un utilisateur du groupe des analystes ;
 - les coûts réels, sur la facture Azure ;
 - la licence des données du SDES.

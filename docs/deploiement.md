@@ -1,7 +1,7 @@
 # Déploiement
 
 Ordre : DEV sur le Val-de-Marne, puis UAT et PROD par GitHub Actions, puis extension à la région.
-DEV est fait ; UAT et PROD restent à faire : voir [vérifications](verifications.md).
+DEV est fait, y compris un essai sur les huit départements ; UAT et PROD restent à faire : voir [vérifications](verifications.md).
 
 ## 0. Prérequis
 
