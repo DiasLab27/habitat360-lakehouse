@@ -1,6 +1,6 @@
 name: cd
 on:
-  push: {tags: ["v*"]}
+  push: {tags: ["v*"]}   # v1.0.0-rc1 : UAT seulement ; v1.0.0 : UAT, approbation, puis PROD
 permissions: {}
 concurrency: {group: cd, cancel-in-progress: false}
 jobs:
@@ -12,8 +12,17 @@ jobs:
     permissions: {contents: read, id-token: write}
     uses: ./.github/workflows/deploy.yml
     with: {target: uat}
+    secrets:                               # valeurs propres à chaque environnement GitHub
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
   prod:
+    if: ${{ !contains(github.ref_name, '-') }}
     needs: uat                             # UAT complet et recette Genie réussie, puis approbation manuelle
     permissions: {contents: read, id-token: write}
     uses: ./.github/workflows/deploy.yml
     with: {target: prod}
+    secrets:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
