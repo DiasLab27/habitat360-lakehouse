@@ -3,6 +3,11 @@ on:
   workflow_call:
     inputs:
       target: {type: string, required: true}
+    # Le dépôt est public, ses journaux aussi : GitHub masque les secrets, pas les variables.
+    secrets:
+      DATABRICKS_HOST: {required: true}
+      DATABRICKS_CLIENT_ID: {required: true}
+      NOTIFY_EMAIL: {required: true}
 permissions: {}
 jobs:
   deploy:
@@ -12,14 +17,23 @@ jobs:
     environment: ${{ inputs.target }}      # variables, et approbation manuelle pour prod
     env:
       DATABRICKS_AUTH_TYPE: github-oidc
-      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
-      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
-      BUNDLE_VAR_notify: ${{ vars.NOTIFY_EMAIL }}
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      BUNDLE_VAR_service_principal: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      BUNDLE_VAR_notify: ${{ secrets.NOTIFY_EMAIL }}
       BUNDLE_VAR_ingestion_job_id: ${{ vars.INGESTION_JOB_ID }}
       BUNDLE_VAR_departements: ${{ vars.DEPARTEMENTS || '94' }}
       BUNDLE_VAR_schedule: ${{ vars.SCHEDULE || 'PAUSED' }}
       T: ${{ inputs.target }}
     steps:
+      - name: Réglages de l'environnement
+        run: |
+          for name in DATABRICKS_HOST DATABRICKS_CLIENT_ID BUNDLE_VAR_notify BUNDLE_VAR_ingestion_job_id; do
+            [ -n "${!name}" ] || { echo "::error::$name est vide : compléter l'environnement GitHub $T"; exit 1; }
+          done
+          host="${DATABRICKS_HOST#https://}"; host="${host%/}"
+          echo "::add-mask::$host"                       # les liens affichés par la CLI et par Genie
+          id="${host#adb-}"; echo "::add-mask::${id%%.*}"  # numéro du workspace, présent dans les liens
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: {persist-credentials: false}
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2

@@ -9,6 +9,7 @@ include:
 variables:
   catalog: {description: Catalogue Habitat360}
   readers: {description: Groupe des analystes, default: habitat360_analysts}
+  service_principal: {description: Identifiant d'application qui déploie en UAT et PROD, default: ""}
 
 resources:
   sql_warehouses:
@@ -23,20 +24,18 @@ resources:
       permissions: [{group_name: "${var.readers}", level: CAN_USE}]
 
 targets:
+  # Adresse du workspace : jamais écrite ici, donnée par --profile (DEV) ou par GitHub (DATABRICKS_HOST)
   dev:
     default: true
     mode: development
-    # Adresse du workspace : donnée par --profile ou DATABRICKS_HOST
     variables: {catalog: habitat_dev}
   uat:
     mode: production
     workspace:
-      host: https://<workspace>.azuredatabricks.net
-      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+      root_path: /Workspace/Users/${var.service_principal}/.bundle/${bundle.name}/${bundle.target}
     variables: {catalog: habitat_uat}
   prod:
     mode: production
     workspace:
-      host: https://<workspace>.azuredatabricks.net
-      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+      root_path: /Workspace/Users/${var.service_principal}/.bundle/${bundle.name}/${bundle.target}
     variables: {catalog: habitat_prod}

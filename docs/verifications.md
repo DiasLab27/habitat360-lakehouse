@@ -7,7 +7,7 @@ Ce fichier sépare ce qui est prouvé de ce qui reste à prouver.
 
 | Contrôle | Résultat |
 |---|---|
-| Tests | 40 unitaires et 4 d'intégration réussis, sur données synthétiques |
+| Tests | 44 unitaires et 4 d'intégration réussis, sur données synthétiques |
 | Bundles | Conformes au schéma de la CLI 1.27 (structure seulement) |
 | Contrats | Acceptés par le générateur de la plateforme d'ingestion, pour UAT et PROD (`--check`) |
 | Collecte réelle | 1 078 724 lignes DVF, 2 120 347 DPE, 4 PDF. Empreintes DVF conformes, totaux DPE complets |

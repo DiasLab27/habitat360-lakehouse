@@ -24,6 +24,9 @@ Dans GitHub : protégez `main` et rendez obligatoires les contrôles `static` et
 
 ## 2. Préparer un environnement (dev, puis uat, puis prod)
 
+Les trois environnements partagent un seul workspace (décision 16). Chacun a son stockage, ses deux catalogues et, en UAT et
+PROD, son service principal. Le quota de 10 vCPU permet un seul passage à la fois.
+
 ```bash
 setup/render.sh dev <compte_de_stockage> <identite> https://<workspace> <email>
 ```
@@ -35,7 +38,7 @@ fichiers sont écrits dans `build/<env>/`, rien n'est exécuté. Relisez-les, pu
 2. Créez l'identifiant de stockage avec la valeur affichée :
    `databricks storage-credentials create --json '{"name": "cred_lakehouse_<env>", "azure_managed_identity": {"access_connector_id": "<id>"}}'`
 3. Exécutez `build/<env>/unity_catalog.sql` en administrateur. En DEV, gardez seulement les lignes `habitat_dev` si `main_dev` existe.
-4. En UAT et PROD, autorisez le service principal à créer des clusters et des SQL Warehouses.
+4. En UAT et PROD, ajoutez le service principal au workspace et autorisez-le à créer des clusters et des SQL Warehouses.
 
 ## 3. Déployer l'ingestion
 
@@ -51,6 +54,9 @@ Habitat360 a son propre bundle, `habitat360_ingestion`. Ne réutilisez ni le nom
 `generated/<env>` : Databricks supprimerait les autres jobs d'ingestion. Le plan doit afficher `0 to delete`.
 
 Notez l'identifiant du job `habitat360_ingestion-habitat360` et donnez `CAN MANAGE RUN` dessus au service principal.
+
+En UAT et PROD, le job s'exécute avec le service principal. Pour déployer, il vous faut le rôle **Service Principal User**
+sur lui. Donnez-lui ensuite `CAN READ` sur le dossier du bundle, affiché par `databricks bundle summary -t <env>`.
 
 ## 4. Premier run en DEV
 
@@ -102,18 +108,30 @@ Les deux identifiants numériques sont dans `https://api.github.com/repos/DiasLa
 Dans **Settings > Environments**, créez `uat` et `prod`. Sur `prod`, ajoutez un relecteur obligatoire.
 Dans les deux, sous **Deployment branches and tags**, n'autorisez que les étiquettes `v*`.
 
-| Variable | Valeur |
-|---|---|
-| `DATABRICKS_HOST` | Adresse du workspace |
-| `DATABRICKS_CLIENT_ID` | Identifiant d'application du service principal |
-| `INGESTION_JOB_ID` | Job `habitat360_ingestion-habitat360` de cet environnement |
-| `NOTIFY_EMAIL` | Adresse d'alerte |
-| `DEPARTEMENTS` | `94` au début, puis `75,92,93,94`, puis `idf` |
-| `SCHEDULE` | `PAUSED`, puis `UNPAUSED` en prod après un premier run contrôlé |
+Le dépôt est public, donc les journaux GitHub Actions aussi. GitHub y masque les secrets, pas les variables.
+
+| Nom | Type | Valeur |
+|---|---|---|
+| `DATABRICKS_HOST` | Secret | Adresse du workspace, `https://` compris |
+| `DATABRICKS_CLIENT_ID` | Secret | Identifiant d'application du service principal |
+| `NOTIFY_EMAIL` | Secret | Adresse d'alerte |
+| `INGESTION_JOB_ID` | Variable | Job `habitat360_ingestion-habitat360` de cet environnement |
+| `DEPARTEMENTS` | Variable | `94` au début, puis `75,92,93,94`, puis `idf` |
+| `SCHEDULE` | Variable | `PAUSED`, puis `UNPAUSED` en prod après un premier run contrôlé |
+
+Le déploiement s'arrête avant de toucher à Databricks si l'une des quatre premières valeurs manque.
+
+Le relecteur obligatoire demande un dépôt public, ou GitHub Enterprise pour un dépôt privé.
 
 ## 7. Publier une version
 
-Complétez les cibles `uat` et `prod` des deux `databricks.yml`, fusionnez, puis :
+Commencez par une version d'essai. Un tiret dans l'étiquette arrête la chaîne après UAT :
+
+```bash
+git tag v1.0.0-rc1 && git push origin v1.0.0-rc1
+```
+
+Puis, quand UAT est verte et que PROD est préparée :
 
 ```bash
 git tag v1.0.0 && git push origin v1.0.0
