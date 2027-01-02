@@ -120,10 +120,20 @@ Version `v1.0.0-rc1`, le 2 janvier 2027, sur le Val-de-Marne, dans le même work
 | Agent Genie | 7 réponses exactes sur 7 et 2 refus sur 2 par langue, avec les mêmes chiffres qu'en DEV. Les 2 questions régionales sont ignorées, comme prévu |
 | PROD | Non lancée : le tiret de l'étiquette arrête la chaîne après UAT |
 
+Deux essais ont suivi, le même jour :
+
+| Essai | Résultat |
+|---|---|
+| Alerte | Job lancé avec un département inexistant (`99`) : refusé avant toute lecture de données, run marqué en échec, e-mail reçu |
+| Nouvelle publication | Passage sur le 94 et le 95 en 30 min. Ventes éligibles des 2 départements, sur 3 ans, identiques au tableau de comparaison |
+| Retour arrière | Retour à la première publication en 10 min, dont 8 de démarrage de la machine. Le Val-d'Oise n'apparaît plus |
+
+Les deux publications utilisaient les mêmes livraisons DVF et DPE. Le rejet d'une livraison abandonnée reste donc vérifié
+seulement par les tests automatiques.
+
 ## Pas encore vérifié
 
 - PROD, et l'approbation dans GitHub ;
-- un retour arrière et l'e-mail d'alerte en cas d'échec, sur Databricks ;
 - l'accès réel d'un utilisateur du groupe des analystes ;
 - les coûts réels, sur la facture Azure ;
 - la licence des données du SDES.

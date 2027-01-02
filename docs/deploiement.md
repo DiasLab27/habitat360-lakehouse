@@ -147,6 +147,6 @@ Tests, puis UAT (déploiement, run complet, recette Genie), puis votre approbati
 
 - [ ] Un compte du groupe analystes lit `mv_real_estate` et reçoit un refus sur `store.fact_transactions`.
 - [ ] Un run interrompu pendant `gold` laisse les chiffres précédents visibles.
-- [ ] Un retour arrière a été fait en UAT.
-- [ ] Une alerte d'échec est bien arrivée par e-mail.
+- [x] Un retour arrière a été fait en UAT.
+- [x] Une alerte d'échec est bien arrivée par e-mail (UAT).
 - [ ] Le coût d'un run est relevé, et un budget Azure est posé.
